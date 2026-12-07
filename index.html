@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Sergio Andrés Caro Arrieta">
+<meta name="description" content="Escape room digital sobre criterios de evaluación de recursos educativos digitales (RED).">
+<title>Código RED: Escape Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: juego serio, tenso pero amable; un expediente que se abre sala por sala.
+IDEA: la consola de un repositorio digital infectado, con cerraduras y expedientes de recursos.
+PICTURE: el recurso a evaluar, grande y funcionando (video, simulador, app, infografía, ficha).
+COLOUR and TYPE: hielo #dff1f7 y tinta #06222e con un rosa de alarma; Space Grotesk + Inter.
+LAYOUT: barra de estado con candados y reloj; abajo una sola columna: recurso, pregunta, resultado.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#ffffff,#0c3242);--line:light-dark(#b7d6e2,#1d4e61);--soft:light-dark(#4d6b77,#9cc3d1);--hot:#ff2e7e;--ok:light-dark(#0a7a5a,#4fd1a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:19px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+header{background:var(--ink);color:var(--bg);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:12px max(5vw,16px)}
+.brand{font:700 18px "Space Grotesk",sans-serif}
+.locks{display:flex;gap:6px}
+.lock{width:38px;height:44px;border:2px solid currentColor;border-radius:8px;display:grid;place-items:center;font:700 18px "Space Grotesk";opacity:.45}
+.lock.open{opacity:1;background:var(--hot);border-color:var(--hot);color:#fff}
+.timer{font:700 22px "Space Grotesk";font-variant-numeric:tabular-nums;white-space:nowrap}
+.timer.low{color:var(--hot)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);margin-bottom:20px}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--hot);margin-bottom:6px}
+p{max-width:68ch}
+.muted{color:var(--soft);font-size:14px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:10px 22px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible,.opt:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=text]{font:16px Inter;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.opts{display:grid;gap:10px;margin:16px 0}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:400;line-height:1.4}
+.opt:hover{border-color:var(--ink)}
+.opt.bad{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent)}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.msg{border-radius:12px;padding:14px 16px;margin-top:12px}
+.msg.bad{border:2px solid var(--hot)}
+.msg.good{border:2px solid var(--ok)}
+.hidden{display:none!important}
+.res{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+/* video */
+.vthumb{position:relative;aspect-ratio:16/8;background:#1b5e3b}
+.vthumb svg{position:absolute;inset:0;width:100%;height:100%}
+.vmeta{padding:14px 16px}
+.vmeta b{font-size:17px}
+.trans{background:var(--panel);border-left:4px solid var(--soft);padding:10px 14px;margin:10px 0;font-style:italic}
+/* sim */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;align-items:center}
+.sim svg{width:100%;height:auto;max-height:240px}
+.ctl{display:grid;gap:12px}
+.ctl label{font-weight:600;display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--hot);height:30px}
+.read{font:700 26px "Space Grotesk";font-variant-numeric:tabular-nums}
+/* phone */
+.phone{width:min(280px,100%);margin:16px auto;border:10px solid #06222e;border-radius:34px;background:#fff;color:#06222e;padding:18px 14px;font-size:15px}
+.pbar{height:12px;background:#e3eef2;border-radius:6px;overflow:hidden;margin:6px 0 14px}
+.pbar i{display:block;height:100%;width:70%;background:#16a36d}
+.chip{display:inline-block;background:#fff1d6;border-radius:20px;padding:3px 10px;font-weight:600;font-size:14px}
+.ans{border:2px solid #16a36d;background:#e8f8f0;border-radius:12px;padding:10px;margin-top:10px}
+/* infografía (mal diseñada a propósito) */
+.info{background:#fff;color:#c4c4c4;padding:18px;font-size:12px;line-height:1.3}
+.info h4{color:#d9d9d9;font-size:15px;margin:0 0 8px}
+.info .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.info .row div{padding:10px;border-radius:6px;color:#fff;font-size:11px}
+/* ficha */
+table{border-collapse:collapse;width:100%}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;width:34%}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.slot{width:48px;height:56px;border-radius:10px;background:var(--hot);color:#fff;display:grid;place-items:center;font:700 26px "Space Grotesk"}
+.final input{font:700 28px "Space Grotesk";letter-spacing:.3em;text-transform:uppercase;text-align:center;max-width:320px}
+footer.cred{border-top:1px solid var(--line);text-align:center;font-size:14px;color:var(--soft)}
+footer.cred b{color:var(--ink)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;max-height:340px;overflow:auto}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-width:600px){.sim{grid-template-columns:1fr}.locks .lock{width:32px;height:38px}.info .row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">Código RED · Biblioteca infectada</div>
+  <div class="locks" id="locks"></div>
+  <div class="timer" id="timer" aria-live="off">45:00</div>
+</div></header>
+
+<main class="band"><div class="wrap" id="stage">
+
+<section id="s-intro" class="card">
+  <span class="tag">Alerta del sistema</span>
+  <h1>Un virus infectó el repositorio de recursos educativos</h1>
+  <p>El virus <b>Desinfo</b> mezcló recursos educativos digitales valiosos con recursos de mala calidad, y los docentes ya no saben en cuáles confiar. Ustedes son el equipo de <b>curadores digitales</b>: tienen <b>45 minutos</b> para revisar cinco expedientes y evaluar cada recurso con criterios de calidad, pertinencia y usabilidad.</p>
+  <p>Cada expediente superado libera una letra de la clave de seguridad. Con las seis letras podrán reiniciar el sistema y escapar.</p>
+  <h3>Integrantes del equipo (máximo 4)</h3>
+  <div class="grid4">
+    <input type="text" id="n1" placeholder="Integrante 1" aria-label="Integrante 1">
+    <input type="text" id="n2" placeholder="Integrante 2" aria-label="Integrante 2">
+    <input type="text" id="n3" placeholder="Integrante 3" aria-label="Integrante 3">
+    <input type="text" id="n4" placeholder="Integrante 4" aria-label="Integrante 4">
+  </div>
+  <button id="start">Iniciar misión</button>
+  <p class="muted">Los recursos de los expedientes son simulados para este ejercicio.</p>
+</section>
+
+<section id="s-reto" class="hidden">
+  <div class="card">
+    <span class="tag" id="r-tag"></span>
+    <h2 id="r-title"></h2>
+    <p id="r-intro"></p>
+    <div id="r-res"></div>
+  </div>
+  <div class="card">
+    <span class="tag" id="r-crit"></span>
+    <h3 id="r-q"></h3>
+    <div class="opts" id="r-opts"></div>
+    <div id="r-msg"></div>
+    <button id="r-next" class="hidden">Abrir el siguiente expediente</button>
+  </div>
+</section>
+
+<section id="s-final" class="card hidden final">
+  <span class="tag">Cerradura final</span>
+  <h2>Reinicia el sistema</h2>
+  <p>Recuperaron cinco letras y el sistema les entrega la sexta (R) por completar todos los expedientes, pero el virus las desordenó. Pista: forman el <b>verbo</b> que resume la misión de todo recurso educativo digital.</p>
+  <div class="slots" id="slots"></div>
+  <input type="text" id="code" maxlength="6" aria-label="Clave de 6 letras" autocomplete="off">
+  <p><button id="unlock">Reiniciar sistema</button></p>
+  <div id="f-msg"></div>
+</section>
+
+<section id="s-end" class="card hidden">
+  <span class="tag">Sistema restaurado</span>
+  <h1>¡Escaparon! El repositorio vuelve a ser confiable</h1>
+  <p id="e-sum"></p>
+  <h3>Registro de respuestas del equipo</h3>
+  <p class="muted">Cópienlo y úsenlo como base del producto a entregar (registro con justificación de cada decisión).</p>
+  <pre id="log"></pre>
+  <p><button id="copy">Copiar registro</button> <button class="ghost" id="again">Jugar de nuevo</button></p>
+  <p id="copied" class="muted" aria-live="polite"></p>
+</section>
+
+</div></main>
+
+<footer class="band cred">
+  <p style="margin:0 auto 6px">Creado por <b>Sergio Andrés Caro Arrieta</b></p>
+  <p style="margin:0 auto 6px">Maestría en Recursos Digitales Aplicados a la Educación · Gestión de Recursos Educativos Digitales</p>
+  <p style="margin:0 auto">Desarrollado con apoyo de Claude (Anthropic), herramienta de inteligencia artificial.</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RETOS=[
+{tag:'Expediente 1 de 5 · Video educativo',title:'El video más visto del repositorio',
+ intro:'Un docente de ciencias naturales de grado 6 quiere usar este video para explicar la fotosíntesis. Revisen su información antes de aprobarlo.',
+ res:`<div class="res"><div class="vthumb"><svg viewBox="0 0 320 160" aria-hidden="true"><rect width="320" height="160" fill="#1b5e3b"/><circle cx="270" cy="34" r="20" fill="#ffd166"/><path d="M60 140 C60 80 110 50 150 60 C140 100 110 130 60 140Z" fill="#52b788"/><path d="M60 140 L140 66" stroke="#2d6a4f" stroke-width="3"/><circle cx="160" cy="80" r="26" fill="rgba(0,0,0,.55)"/><path d="M152 66 L176 80 L152 94Z" fill="#fff"/><rect x="262" y="132" width="46" height="18" rx="3" fill="rgba(0,0,0,.7)"/><text x="285" y="145" fill="#fff" font-size="11" text-anchor="middle" font-family="Inter">6:12</text></svg></div>
+ <div class="vmeta"><b>¿Qué es la fotosíntesis? Explicación FÁCIL en 6 minutos</b><div class="muted">Canal ProfeExpress · 2,3 millones de visualizaciones · publicado en 2013</div>
+ <div class="trans">Minuto 2:40: “Las plantas toman su alimento directamente del suelo por las raíces; por eso necesitan tierra fértil. La luz del sol solo les da calor para crecer.”</div>
+ <div class="muted">Descripción: “Video de repaso para el examen.” No incluye autor identificado, fuentes ni referencias. Comentario destacado: “¡Me salvó el examen!”</div></div></div>`,
+ crit:'Criterio: calidad y rigor del contenido',
+ q:'¿Qué decisión deben tomar sobre este video?',
+ opts:[
+  ['Aprobarlo: 2,3 millones de visualizaciones demuestran que es un recurso de calidad.',0,'La popularidad no es un criterio de calidad. Un recurso muy visto puede contener errores.'],
+  ['Aprobarlo solo para repaso, porque es corto y fácil de entender.',0,'La claridad y la brevedad no compensan un contenido incorrecto: el estudiante aprendería un error.'],
+  ['Rechazarlo: contiene un error conceptual, no cita fuentes ni autor y está desactualizado.',1,''],
+  ['Rechazarlo solo porque el sonido y la imagen podrían ser de baja resolución.',0,'Lo técnico importa, pero aquí el problema principal es el contenido: afirma algo científicamente falso.']],
+ why:'El video afirma que las plantas se alimentan del suelo y que la luz solo da calor, cuando en la fotosíntesis la planta produce su alimento con luz, agua y CO₂. Además no tiene autor ni fuentes verificables y tiene más de una década. El criterio de calidad del contenido (veracidad, exactitud y rigor) se incumple, sin importar su popularidad.',
+ letter:'C'},
+{tag:'Expediente 2 de 5 · Simulador interactivo',title:'Laboratorio virtual de circuitos',
+ intro:'Este simulador se propone para física de grado 9. Úsenlo unos segundos: cambien el voltaje, la resistencia y el interruptor.',
+ res:`<div class="res sim"><svg viewBox="0 0 220 180" aria-label="Circuito con batería, interruptor y bombillo"><rect x="30" y="40" width="160" height="110" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><rect x="18" y="80" width="24" height="34" fill="#ffd166" stroke="currentColor" stroke-width="2"/><text x="30" y="130" font-size="11" text-anchor="middle" fill="currentColor" font-family="Inter">pila</text><circle id="glow" cx="110" cy="40" r="34" fill="#ffd166" opacity="0"/><circle cx="110" cy="40" r="14" fill="var(--panel)" stroke="currentColor" stroke-width="3"/><line id="sw" x1="95" y1="150" x2="125" y2="150" stroke="var(--panel)" stroke-width="6"/><line id="swl" x1="95" y1="150" x2="122" y2="132" stroke="var(--hot)" stroke-width="3"/><text x="110" y="172" font-size="11" text-anchor="middle" fill="currentColor" font-family="Inter">interruptor</text></svg>
+ <div class="ctl"><label for="v">Voltaje de la pila <span id="vv">6 V</span></label><input type="range" id="v" min="0" max="12" value="6">
+ <label for="rr">Resistencia <span id="rv">4 Ω</span></label><input type="range" id="rr" min="1" max="12" value="4">
+ <button class="ghost" id="swb">Cerrar interruptor</button><div>Corriente: <span class="read" id="cur">0,00 A</span></div></div></div>`,
+ crit:'Criterio: usabilidad de la interacción',
+ q:'¿Qué evidencia mejor que este simulador es usable para los estudiantes?',
+ opts:[
+  ['Tiene muchos efectos visuales y colores llamativos.',0,'Lo llamativo no equivale a usable. La usabilidad se refiere a qué tan fácil e intuitivo es interactuar.'],
+  ['Sus controles están etiquetados, responden de inmediato y se puede usar sin leer un manual.',1,''],
+  ['Necesita una guía de 10 páginas para que el estudiante aprenda a manejarlo.',0,'Si necesita un manual extenso, su usabilidad es baja: el esfuerzo se va en manejar la herramienta y no en aprender.'],
+  ['Funciona solo en computadores de escritorio con alta capacidad.',0,'Eso sería una barrera de acceso técnico, no una evidencia de usabilidad.']],
+ why:'La usabilidad de la interacción evalúa la facilidad de navegación, la predictibilidad de la interfaz y la calidad de la ayuda. Aquí cada control tiene etiqueta y unidad, el bombillo y la corriente cambian al instante (retroalimentación inmediata) y no hay que aprender la herramienta antes de aprender física.',
+ letter:'A'},
+{tag:'Expediente 3 de 5 · Aplicación móvil',title:'VocaBoost, la app de inglés',
+ intro:'Un colegio quiere recomendar esta app para practicar vocabulario en casa. Observen la pantalla tras responder un ejercicio.',
+ res:`<div class="res"><div class="phone"><div style="display:flex;justify-content:space-between;align-items:center"><b>Nivel 3 · La escuela</b><span class="chip">Racha: 7 días</span></div><div class="pbar"><i></i></div><div class="muted" style="color:#4d6b77">Lección 7 de 10</div><p style="margin:10px 0"><b>¿Qué significa “library”?</b></p><div style="border:2px solid #16a36d;border-radius:10px;padding:8px">Biblioteca ✓</div><div class="ans"><b>¡Correcto!</b> “Library” es biblioteca. Ojo: “librería” se dice <i>bookstore</i>. Es un falso amigo.</div><div style="margin-top:12px;font-size:14px">+10 puntos · Próximo reto: repaso de los falsos amigos</div></div></div>`,
+ crit:'Criterio: motivación y retroalimentación',
+ q:'Desde lo pedagógico, ¿qué elemento de la app sostiene mejor la motivación del estudiante?',
+ opts:[
+  ['Las notificaciones constantes y los anuncios con premios para que el estudiante vuelva.',0,'Eso genera dependencia o distracción, no motivación por aprender. Además, la publicidad afecta la calidad del recurso.'],
+  ['Los colores brillantes de la interfaz.',0,'El diseño visual ayuda, pero no explica por qué el estudiante quiere seguir aprendiendo.'],
+  ['Que sea gratis y fácil de descargar.',0,'El acceso es importante, pero no es un factor de motivación pedagógica.'],
+  ['La retroalimentación inmediata que explica el error y el progreso visible por niveles.',1,'']],
+ why:'La app no solo dice “correcto”: explica el significado y advierte sobre el falso amigo “librería”, lo que convierte la respuesta en aprendizaje. La barra de progreso, los niveles y la racha dan metas claras y alcanzables. Son elementos de retroalimentación formativa y motivación intrínseca.',
+ letter:'E'},
+{tag:'Expediente 4 de 5 · Infografía',title:'Infografía: el reciclaje en casa',
+ intro:'Esta infografía se compartirá con todos los grados, incluidos estudiantes con baja visión y daltonismo. Revisen su diseño.',
+ res:`<div class="res"><div class="info"><h4>¿CÓMO RECICLAR EN CASA?</h4><p style="margin:0 0 10px">Separe sus residuos según el color de la caneca correspondiente para facilitar su aprovechamiento y reducir el impacto ambiental del hogar.</p><div class="row"><div style="background:#2e9e4f">Aprovechables</div><div style="background:#d64545">No aprovechables</div><div style="background:#3fa35c">Orgánicos</div></div><p style="margin:10px 0 0">*Imagen sin texto alternativo. Colores como única forma de diferenciar las categorías.</p></div></div>`,
+ crit:'Criterio: diseño de presentación y accesibilidad',
+ q:'¿Qué criterio incumple principalmente esta infografía?',
+ opts:[
+  ['Accesibilidad: el contraste es insuficiente, la letra es muy pequeña, el color es la única forma de diferenciar y no hay texto alternativo.',1,''],
+  ['Pertinencia: el reciclaje no es un tema educativo.',0,'El tema sí es pertinente: la educación ambiental hace parte del currículo.'],
+  ['Reusabilidad: no se puede usar en otros grados.',0,'El contenido podría servir en varios grados. El problema es que no todos pueden leerlo.'],
+  ['Interactividad: una infografía debería tener botones.',0,'Una infografía es un recurso expositivo: no tiene por qué ser interactiva.']],
+ why:'El texto gris claro sobre blanco no tiene el contraste mínimo, la letra es diminuta y dos categorías verdes solo se distinguen de la roja por el color, algo que un estudiante con daltonismo no puede percibir. Sin texto alternativo, un lector de pantalla tampoco la interpreta. Se incumplen los criterios de accesibilidad y diseño de presentación.',
+ letter:'D'},
+{tag:'Expediente 5 de 5 · Recurso de repositorio',title:'Guía interactiva: el ciclo del agua',
+ intro:'Encontraron este recurso en un repositorio de recursos educativos abiertos. Una docente quiere adaptarlo y subirlo a su curso virtual gratuito.',
+ res:`<div class="res"><table><tbody><tr><td>Título</td><td>Guía interactiva: el ciclo del agua</td></tr><tr><td>Autoría</td><td>Colectivo de docentes de ciencias (ejemplo)</td></tr><tr><td>Licencia</td><td><b>Creative Commons BY-NC-SA 4.0</b></td></tr><tr><td>Formato</td><td>HTML5, descargable y editable</td></tr><tr><td>Nivel</td><td>Básica secundaria</td></tr><tr><td>Metadatos</td><td>Objetivo, palabras clave, idioma y fecha de actualización (2024)</td></tr></tbody></table></div>`,
+ crit:'Criterio: reusabilidad, licencia y derechos de autor',
+ q:'¿Qué puede hacer la docente con este recurso?',
+ opts:[
+  ['Nada: todo lo que está en internet tiene derechos reservados y no se puede modificar.',0,'Las licencias Creative Commons existen precisamente para permitir ciertos usos sin pedir permiso.'],
+  ['Adaptarlo y venderlo en una plataforma de cursos, porque es abierto.',0,'NC significa “no comercial”: venderlo infringe la licencia y los derechos del autor (Ley 23 de 1982).'],
+  ['Adaptarlo y compartirlo, dando crédito a los autores, sin fines comerciales y con la misma licencia.',1,''],
+  ['Usarlo tal cual y presentarlo como propio, porque la licencia lo permite.',0,'BY exige siempre reconocer la autoría. Presentarlo como propio es plagio.']],
+ why:'BY obliga a reconocer a los autores; NC prohíbe el uso comercial y SA exige que la versión adaptada se comparta con la misma licencia. Como el curso es gratuito, la adaptación es legítima. Los metadatos completos y el formato editable también favorecen la reusabilidad, coherentes con la Ley 23 de 1982 sobre derechos de autor.',
+ letter:'U'}];
+const ORDER=['C','A','E','D','U','R'];
+let i=0,errs=[],t0=0,left=45*60,tick=null,names=[],done=false;
+
+function locks(){$('locks').innerHTML=RETOS.map((r,k)=>`<div class="lock${k<i||done?' open':''}" title="Expediente ${k+1}">${k<i||done?r.letter:'?'}</div>`).join('')+`<div class="lock${done?' open':''}">${done?'R':'?'}</div>`}
+function show(id){for(const s of ['s-intro','s-reto','s-final','s-end'])$(s).classList.toggle('hidden',s!==id);window.scrollTo({top:0})}
+function fmt(s){const m=Math.floor(Math.abs(s)/60),x=Math.abs(s)%60;return (s<0?'-':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+function run(){left--;$('timer').textContent=fmt(left);$('timer').classList.toggle('low',left<300)}
+
+function loadReto(){
+  const r=RETOS[i];
+  $('r-tag').textContent=r.tag;$('r-title').textContent=r.title;$('r-intro').textContent=r.intro;
+  $('r-res').innerHTML=r.res;$('r-crit').textContent=r.crit;$('r-q').textContent=r.q;
+  $('r-msg').innerHTML='';$('r-next').classList.add('hidden');
+  $('r-opts').innerHTML=r.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o[0]}</button>`).join('');
+  errs[i]=errs[i]||0;
+  if(i===1)sim();
+  locks();show('s-reto');
+}
+$('r-opts').addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b||b.disabled)return;
+  const r=RETOS[i],o=r.opts[+b.dataset.k];
+  if(o[1]){
+    b.classList.add('good');for(const x of $('r-opts').children)x.disabled=true;
+    $('r-msg').innerHTML=`<div class="msg good"><b>¡Expediente superado! Letra recuperada: ${r.letter}</b><p>${r.why}</p></div>`;
+    $('r-next').textContent=i<4?'Abrir el siguiente expediente':'Ir a la cerradura final';
+    $('r-next').classList.remove('hidden');i++;locks();i--;
+    $('locks').children[i].classList.add('open');$('locks').children[i].textContent=r.letter;
+  }else{
+    errs[i]++;b.classList.add('bad');b.disabled=true;
+    const m=$('r-msg');m.innerHTML=`<div class="msg bad"><b>¡Desinfo bloqueó el acceso!</b> ${o[2]} Vuelvan a analizar el recurso.</div>`;
+    m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');
+  }
+});
+$('r-next').addEventListener('click',()=>{i++;if(i<RETOS.length)loadReto();else finalLock()});
+
+function sim(){
+  let on=false;
+  const upd=()=>{const v=+$('v').value,r=+$('rr').value,c=on?v/r:0;
+    $('vv').textContent=v+' V';$('rv').textContent=r+' Ω';$('cur').textContent=c.toFixed(2).replace('.',',')+' A';
+    $('glow').setAttribute('opacity',Math.min(c/3,1).toFixed(2));
+    $('swl').setAttribute('y2',on?150:132);$('swl').setAttribute('x2',on?125:122);
+    $('swb').textContent=on?'Abrir interruptor':'Cerrar interruptor'};
+  $('v').oninput=upd;$('rr').oninput=upd;$('swb').onclick=()=>{on=!on;upd()};upd();
+}
+
+function finalLock(){
+  done=false;locks();
+  const sh=['R','E','A','U','C','D'];
+  $('slots').innerHTML=sh.map(l=>`<div class="slot">${l}</div>`).join('');
+  $('code').value='';$('f-msg').innerHTML='';show('s-final');$('code').focus();
+}
+let fErr=0;
+$('unlock').addEventListener('click',()=>{
+  const v=$('code').value.trim().toUpperCase();
+  if(v==='EDUCAR'){done=true;locks();clearInterval(tick);end()}
+  else{fErr++;$('f-msg').innerHTML='<div class="msg bad"><b>Clave incorrecta.</b> Piensen en qué hace un recurso educativo con quien lo usa. Empieza por E.</div>'}
+});
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
+
+function end(){
+  const used=45*60-left,total=errs.reduce((a,b)=>a+b,0)+fErr;
+  $('e-sum').textContent=`Tiempo empleado: ${fmt(used)}${left<0?' (superaron el límite de 45 minutos)':''}. Intentos fallidos: ${total}. Clave: EDUCAR.`;
+  const lines=['ESCAPE ROOM “CÓDIGO RED: LA BIBLIOTECA INFECTADA”','Registro de respuestas','Autor del recurso: Sergio Andrés Caro Arrieta (desarrollado con apoyo de Claude, IA de Anthropic)',
+   'Equipo: '+(names.length?names.join(', '):'(sin nombres)'),'Fecha: '+new Date().toLocaleDateString('es-CO'),
+   'Tiempo empleado: '+fmt(used)+' · Intentos fallidos: '+total,''];
+  RETOS.forEach((r,k)=>{const c=r.opts.find(o=>o[1]);
+    lines.push(r.tag.toUpperCase(),'Recurso: '+r.title,r.crit,'Pregunta: '+r.q,'Respuesta correcta: '+c[0],
+    'Justificación: '+r.why,'Intentos fallidos: '+errs[k]+' · Letra obtenida: '+r.letter,'')});
+  lines.push('RETO FINAL','Letras recuperadas: C, A, E, D, U, R → clave: EDUCAR','Intentos fallidos: '+fErr);
+  $('log').textContent=lines.join('\n');show('s-end');
+}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copied').textContent='Registro copiado.'}catch(e){$('copied').textContent='No se pudo copiar automáticamente: seleccionen el texto y cópienlo a mano.'}});
+$('again').addEventListener('click',()=>{i=0;errs=[];fErr=0;left=45*60;done=false;$('timer').textContent='45:00';locks();show('s-intro')});
+$('start').addEventListener('click',()=>{
+  names=['n1','n2','n3','n4'].map(id=>$(id).value.trim()).filter(Boolean);
+  i=0;errs=[];fErr=0;left=45*60;clearInterval(tick);tick=setInterval(run,1000);loadReto();
+});
+locks();
+}
+</script>
+</body>
+</html>
